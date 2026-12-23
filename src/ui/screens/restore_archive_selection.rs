@@ -116,7 +116,7 @@ impl RestoreArchiveSelectionScreen {
 
             // Archive details
             if let Some(archive) = state.available_archives.get(state.selected_item_index) {
-                let created_str = archive.created.format("%Y-%m-%d %H:%M:%S UTC").to_string();
+                let created_str = crate::core::types::format_utc_datetime(archive.created, true);
                 let mode_str = match archive.mode {
                     crate::core::types::BackupMode::Secure => "Secure Mode",
                     crate::core::types::BackupMode::Complete => "Complete Mode",

@@ -321,8 +321,7 @@ impl BackupEngine {
 
                                     let created = entry.metadata()
                                         .and_then(|m| m.created())
-                                        .map(|t| chrono::DateTime::from(t))
-                                        .unwrap_or_else(|_| chrono::Utc::now());
+                                        .unwrap_or_else(|_| std::time::SystemTime::now());
 
                                     let archive = ArchiveInfo {
                                         path: path.clone(),
@@ -332,7 +331,7 @@ impl BackupEngine {
                                         mode,
                                         encrypted,
                                         description: format!("Backup archive from {}", 
-                                            created.format("%Y-%m-%d %H:%M")),
+                                            crate::core::types::format_utc_datetime(created, false)),
                                         items: Vec::new(), // Would be populated by inspecting the archive
                                     };
 
