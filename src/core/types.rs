@@ -1,5 +1,36 @@
 use std::path::PathBuf;
-use chrono::{DateTime, Utc};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Format a `SystemTime` as a UTC timestamp (`YYYY-MM-DD HH:MM` or `YYYY-MM-DD HH:MM:SS UTC`).
+pub fn format_utc_datetime(time: SystemTime, include_seconds: bool) -> String {
+    let secs = time
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let days = (secs / 86_400) as i64;
+    let rem = secs % 86_400;
+    let hour = rem / 3_600;
+    let minute = (rem % 3_600) / 60;
+    let second = rem % 60;
+
+    // Howard Hinnant's civil-from-days algorithm
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097) as u64;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = if month <= 2 { y + 1 } else { y };
+
+    if include_seconds {
+        format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02} UTC")
+    } else {
+        format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}")
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BackupMode {
@@ -79,8 +110,8 @@ pub struct BackupProgress {
     pub total_items: usize,
     pub bytes_processed: u64,
     pub total_bytes: u64,
-    pub start_time: DateTime<Utc>,
-    pub estimated_completion: Option<DateTime<Utc>>,
+    pub start_time: SystemTime,
+    pub estimated_completion: Option<SystemTime>,
     pub status: ProgressStatus,
 }
 
@@ -127,7 +158,7 @@ impl Default for BackupProgress {
             total_items: 0,
             bytes_processed: 0,
             total_bytes: 0,
-            start_time: Utc::now(),
+            start_time: SystemTime::now(),
             estimated_completion: None,
             status: ProgressStatus::Preparing,
         }
@@ -138,7 +169,7 @@ impl Default for BackupProgress {
 pub struct ArchiveInfo {
     pub path: PathBuf,
     pub name: String,
-    pub created: DateTime<Utc>,
+    pub created: SystemTime,
     pub size: u64,
     pub mode: BackupMode,
     pub encrypted: bool,
@@ -163,7 +194,7 @@ pub struct RestoreProgress {
     pub total_items: usize,
     pub bytes_processed: u64,
     pub total_bytes: u64,
-    pub start_time: DateTime<Utc>,
+    pub start_time: SystemTime,
     pub status: ProgressStatus,
     pub conflicts_resolved: usize,
 }
@@ -176,7 +207,7 @@ impl Default for RestoreProgress {
             total_items: 0,
             bytes_processed: 0,
             total_bytes: 0,
-            start_time: Utc::now(),
+            start_time: SystemTime::now(),
             status: ProgressStatus::Preparing,
             conflicts_resolved: 0,
         }
@@ -190,4 +221,22 @@ pub struct ValidationResult {
     pub warnings: Vec<String>,
     pub total_size: u64,
     pub missing_items: Vec<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn test_format_utc_datetime() {
+        assert_eq!(
+            format_utc_datetime(UNIX_EPOCH, true),
+            "1970-01-01 00:00:00 UTC"
+        );
+        // 2024-02-29 12:34:56 UTC (leap day) = 1709210096
+        let leap = UNIX_EPOCH + Duration::from_secs(1_709_210_096);
+        assert_eq!(format_utc_datetime(leap, true), "2024-02-29 12:34:56 UTC");
+        assert_eq!(format_utc_datetime(leap, false), "2024-02-29 12:34");
+    }
 }

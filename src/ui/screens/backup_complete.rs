@@ -68,13 +68,16 @@ impl BackupCompleteScreen {
                     ]));
                     summary_lines.push(Line::from(""));
                     
-                    let duration = chrono::Utc::now().signed_duration_since(progress.start_time);
-                    let duration_str = if duration.num_hours() > 0 {
-                        format!("{}h {}m {}s", duration.num_hours(), duration.num_minutes() % 60, duration.num_seconds() % 60)
-                    } else if duration.num_minutes() > 0 {
-                        format!("{}m {}s", duration.num_minutes(), duration.num_seconds() % 60)
+                    let total_secs = progress.start_time.elapsed().unwrap_or_default().as_secs();
+                    let hours = total_secs / 3600;
+                    let minutes = (total_secs % 3600) / 60;
+                    let seconds = total_secs % 60;
+                    let duration_str = if hours > 0 {
+                        format!("{}h {}m {}s", hours, minutes, seconds)
+                    } else if minutes > 0 {
+                        format!("{}m {}s", minutes, seconds)
                     } else {
-                        format!("{}s", duration.num_seconds())
+                        format!("{}s", seconds)
                     };
 
                     summary_lines.push(Line::from(vec![

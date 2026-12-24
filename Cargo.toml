@@ -17,7 +17,6 @@ zeroize = "1.7"
 sha2 = "0.10"
 rand = "0.8"
 dirs = "5.0"
-chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4.0", features = ["derive"] }
 log = "0.4"
 env_logger = "0.11"
